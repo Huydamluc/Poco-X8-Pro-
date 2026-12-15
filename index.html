@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POCO X8 Pro • Dimensity 8500 Ultra • WildBoost 4.0 Stress Test</title>
+  <style>
+    :root {
+      --poco-yellow: #ffd400;
+      --poco-yellow-bright: #ffe64d;
+      --bg-dark: #0b0d11;
+      --card-bg: #151820;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --safe: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 18px 14px 36px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 212, 0, 0.08), transparent 45%),
+        var(--bg-dark);
+    }
+
+    .top-header {
+      width: 100%;
+      max-width: 880px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .top-header h1 {
+      font-size: clamp(1.25rem, 4.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .poco-pill {
+      background: var(--poco-yellow);
+      color: #000;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      letter-spacing: 0.8px;
+    }
+
+    .sub-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .sub-pill strong {
+      color: var(--poco-yellow);
+    }
+
+    .app-layout {
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Phone wrapper */
+    .phone-wrap {
+      position: relative;
+      width: 300px;
+      height: 576px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Fullscreen canvas for smoke & explosion so it NEVER blocks clicks */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .phone-frame {
+      width: 276px;
+      height: 556px;
+      background: #1a1d26;
+      border-radius: 38px;
+      border: 4px solid #374151;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .phone-frame.shaking {
+      animation: phoneShake 0.12s infinite;
+      border-color: var(--danger);
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.35);
+    }
+
+    .phone-frame.exploded {
+      background: #0c0d10;
+      border-color: #27272a;
+      transform: rotate(2.5deg) scale(0.985);
+      box-shadow: 0 14px 35px rgba(239, 68, 68, 0.22);
+    }
+
+    @keyframes phoneShake {
+      0% { transform: translate(1.5px, 1px) rotate(0deg); }
+      25% { transform: translate(-2px, -1.5px) rotate(-0.6deg); }
+      50% { transform: translate(-1.5px, 2px) rotate(0.6deg); }
+      75% { transform: translate(2px, -1px) rotate(0.3deg); }
+      100% { transform: translate(-1px, -1.5px) rotate(-0.4deg); }
+    }
+
+    .punch-hole {
+      width: 12px;
+      height: 12px;
+      background: #050608;
+      border-radius: 50%;
+      position: absolute;
+      top: 13px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      border: 1px solid #2c303a;
+    }
+
+    .phone-screen {
+      flex: 1;
+      padding: 34px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(165deg, #171a24 0%, #0d0f15 100%);
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    .device-head {
+      text-align: center;
+    }
+
+    .device-name {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--poco-yellow);
+      letter-spacing: 1px;
+    }
+
+    .wildboost-tag {
+      margin-top: 4px;
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(255, 212, 0, 0.12);
+      border: 1px solid rgba(255, 212, 0, 0.28);
+      padding: 2px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+    }
+
+    /* Center SoC showcase */
+    .soc-stage {
+      position: relative;
+      height: 196px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .fps-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 8;
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--safe);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wildboost-corner {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      z-index: 8;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: rgba(255, 212, 0, 0.85);
+      letter-spacing: 0.4px;
+    }
+
+    .chip-rotator {
+      width: 122px;
+      height: 122px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 14px rgba(255, 212, 0, 0.28));
+      transition: filter 0.25s ease;
+      will-change: transform;
+    }
+
+    .chip-rotator svg {
+      width: 118px;
+      height: 118px;
+      overflow: visible;
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--safe);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      transition: all 0.25s ease;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-tile {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-val {
+      margin-top: 3px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Explosion overlay inside phone */
+    .exploded-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: radial-gradient(circle at center, rgba(24, 12, 12, 0.94) 25%, #060608 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .exploded-screen.show {
+      display: flex;
+    }
+
+    .crack-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .boom-icon {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .boom-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--danger);
+      margin-bottom: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .boom-desc {
+      font-size: 0.78rem;
+      color: #d1d5db;
+      line-height: 1.4;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Controls panel */
+    .panel {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      position: relative;
+      z-index: 5;
+    }
+
+    .panel h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--poco-yellow);
+      margin-bottom: 16px;
+    }
+
+    .slider-block {
+      margin-bottom: 18px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .slider-pct {
+      color: var(--poco-yellow);
+      font-size: 1.05rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #272b36;
+      outline: none;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--poco-yellow);
+      border: 3px solid #0b0d11;
+      box-shadow: 0 0 10px rgba(255, 212, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--poco-yellow);
+      border: 3px solid #0b0d11;
+      box-shadow: 0 0 10px rgba(255, 212, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 11px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-mode {
+      background: #222632;
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-mode:hover {
+      background: #2c3140;
+    }
+
+    .btn-overclock {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.42);
+    }
+
+    .btn-overclock:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .thermal-box {
+      background: #0e1016;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .thermal-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .thermal-track {
+      height: 8px;
+      background: #232732;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .thermal-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--warning), var(--danger));
+      transition: width 0.1s linear;
+    }
+
+    .btn-restore {
+      width: 100%;
+      padding: 14px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      background: var(--poco-yellow);
+      color: #000;
+      box-shadow: 0 6px 20px rgba(255, 212, 0, 0.22);
+    }
+
+    .btn-restore:hover {
+      background: var(--poco-yellow-bright);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <header class="top-header">
+    <h1><span class="poco-pill">POCO X8 PRO</span> Stress Simulator</h1>
+    <div class="sub-pill"><strong>Dimensity 8500 Ultra</strong> &bull; <strong>WildBoost 4.0</strong></div>
+  </header>
+
+  <main class="app-layout">
+    <section class="phone-wrap" aria-label="Mô phỏng điện thoại POCO X8 Pro">
+      <div class="phone-frame" id="phoneFrame">
+        <div class="punch-hole"></div>
+        <div class="phone-screen" id="phoneScreen">
+          <div class="device-head">
+            <div class="device-name">POCO X8 PRO</div>
+            <div class="wildboost-tag">WILD BOOST 4.0 ENGINE</div>
+          </div>
+
+          <div class="soc-stage">
+            <div class="fps-pill" id="fpsText">120 FPS</div>
+
+            <div class="chip-rotator" id="chipRotator">
+              <!-- Stylized MediaTek Dimensity 8500 Ultra SoC matching reference -->
+              <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="dieGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1b1c20" />
+                    <stop offset="50%" stop-color="#0f1013" />
+                    <stop offset="100%" stop-color="#18181b" />
+                  </linearGradient>
+                  <linearGradient id="rimGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffd400" />
+                    <stop offset="50%" stop-color="#b45309" />
+                    <stop offset="100%" stop-color="#ffd400" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Outer subtle glow frame -->
+                <rect x="10" y="10" width="120" height="120" rx="14" fill="none" stroke="url(#rimGold)" stroke-width="2" opacity="0.65" />
+
+                <!-- Micro solder bumps / edge contacts -->
+                <g fill="#fbbf24" opacity="0.85">
+                  <rect x="28" y="4" width="6" height="6" rx="1" />
+                  <rect x="44" y="4" width="6" height="6" rx="1" />
+                  <rect x="67" y="4" width="6" height="6" rx="1" />
+                  <rect x="90" y="4" width="6" height="6" rx="1" />
+                  <rect x="106" y="4" width="6" height="6" rx="1" />
+
+                  <rect x="28" y="130" width="6" height="6" rx="1" />
+                  <rect x="44" y="130" width="6" height="6" rx="1" />
+                  <rect x="67" y="130" width="6" height="6" rx="1" />
+                  <rect x="90" y="130" width="6" height="6" rx="1" />
+                  <rect x="106" y="130" width="6" height="6" rx="1" />
+
+                  <rect x="4" y="28" width="6" height="6" rx="1" />
+                  <rect x="4" y="44" width="6" height="6" rx="1" />
+                  <rect x="4" y="67" width="6" height="6" rx="1" />
+                  <rect x="4" y="90" width="6" height="6" rx="1" />
+                  <rect x="4" y="106" width="6" height="6" rx="1" />
+
+                  <rect x="130" y="28" width="6" height="6" rx="1" />
+                  <rect x="130" y="44" width="6" height="6" rx="1" />
+                  <rect x="130" y="67" width="6" height="6" rx="1" />
+                  <rect x="130" y="90" width="6" height="6" rx="1" />
+                  <rect x="130" y="106" width="6" height="6" rx="1" />
+                </g>
+
+                <!-- Main Chip Body -->
+                <rect id="chipBody" x="14" y="14" width="112" height="112" rx="12" fill="url(#dieGrad)" stroke="#ffd400" stroke-width="2.2" />
+
+                <!-- Inner circuit lines -->
+                <path d="M22 34 H34 M106 34 H118 M22 106 H34 M106 106 H118" stroke="#f59e0b" stroke-width="1.3" opacity="0.55" />
+
+                <!-- MEDIATEK wordmark -->
+                <text x="70" y="54" text-anchor="middle" fill="#f3f4f6" font-size="13.5" font-weight="900" letter-spacing="1.4" font-family="Arial, sans-serif">MEDIATEK</text>
+
+                <!-- DIMENSITY 8500 Ultra label -->
+                <text x="70" y="76" text-anchor="middle" fill="#ffd400" font-size="11.5" font-weight="800" letter-spacing="1.8" font-family="Arial, sans-serif">DIMENSITY</text>
+                <text x="70" y="93" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900" letter-spacing="0.6" font-family="Arial, sans-serif">8500 Ultra</text>
+                <text x="70" y="108" text-anchor="middle" fill="#fbbf24" font-size="8.2" font-weight="800" letter-spacing="1.2" font-family="Arial, sans-serif">WILD BOOST 4.0</text>
+              </svg>
+            </div>
+
+            <div class="wildboost-corner">WildBoost 4.0</div>
+          </div>
+
+          <div class="status-box" id="statusBox">Hệ thống ổn định &bull; Mát mẻ</div>
+
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <div class="metric-label">Nhiệt độ CPU</div>
+              <div class="metric-val" id="tempText" style="color: var(--safe);">36&deg;C</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">Tải CPU</div>
+              <div class="metric-val" id="loadMiniText">15%</div>
+            </div>
+          </div>
+
+          <div class="exploded-screen" id="explodedScreen">
+            <svg class="crack-lines" viewBox="0 0 276 556" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2">
+              <path d="M138 278 L42 118 L8 82 M138 278 L234 136 L268 100 M138 278 L58 446 L16 518 M138 278 L216 426 L260 502 M138 278 L144 24 M138 278 L128 536" />
+            </svg>
+            <div class="boom-icon">&#128165;&#128293;</div>
+            <div class="boom-title">CHÁY NỔ QUÁ NHIỆT!</div>
+            <div class="boom-desc">Dimensity 8500 Ultra vượt ngưỡng chịu nhiệt. Bấm <strong>Khôi phục</strong> ở bảng điều khiển để sửa máy.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Bảng điều khiển tải CPU">
+      <h2>Điều khiển Dimensity 8500 Ultra</h2>
+
+      <div class="slider-block">
+        <div class="slider-top">
+          <label for="cpuSlider">CPU Load (%)</label>
+          <span class="slider-pct" id="cpuSliderVal">15%</span>
+        </div>
+        <input type="range" id="cpuSlider" min="0" max="100" value="15" />
+      </div>
+
+      <div class="preset-grid">
+        <button type="button" class="btn btn-mode" id="btnIdle">Nghỉ (10%)</button>
+        <button type="button" class="btn btn-mode" id="btnMulti">Đa nhiệm (50%)</button>
+        <button type="button" class="btn btn-mode" id="btnGame">WildBoost 82%</button>
+        <button type="button" class="btn btn-overclock" id="btnMax">Ép xung 100%</button>
+      </div>
+
+      <div class="thermal-box">
+        <div class="thermal-head">
+          <span>Ngưỡng quá tải (&gt;85&deg;C)</span>
+          <span id="dangerPct" style="font-weight: 800; color: var(--text-main);">0%</span>
+        </div>
+        <div class="thermal-track">
+          <div class="thermal-fill" id="dangerFill"></div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-restore" id="btnRestore">Khôi phục POCO X8 Pro</button>
+      <div class="footer-note">Mô phỏng giải trí cho POCO X8 Pro &bull; WildBoost 4.0</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const cpuSlider = document.getElementById('cpuSlider');
+      const cpuSliderVal = document.getElementById('cpuSliderVal');
+      const loadMiniText = document.getElementById('loadMiniText');
+      const tempText = document.getElementById('tempText');
+      const fpsText = document.getElementById('fpsText');
+      const statusBox = document.getElementById('statusBox');
+      const dangerPct = document.getElementById('dangerPct');
+      const dangerFill = document.getElementById('dangerFill');
+      const phoneFrame = document.getElementById('phoneFrame');
+      const phoneScreen = document.getElementById('phoneScreen');
+      const explodedScreen = document.getElementById('explodedScreen');
+      const chipRotator = document.getElementById('chipRotator');
+      const chipBody = document.getElementById('chipBody');
+
+      const btnIdle = document.getElementById('btnIdle');
+      const btnMulti = document.getElementById('btnMulti');
+      const btnGame = document.getElementById('btnGame');
+      const btnMax = document.getElementById('btnMax');
+      const btnRestore = document.getElementById('btnRestore');
+
+      const canvas = document.getElementById('fxCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      let cpuLoad = 15;
+      let temp = 36.0;
+      let fps = 120;
+      let overheat = 0;
+      let exploded = false;
+      let angle = 0;
+      let particles = [];
+      let audioCtx = null;
+
+      function playBoomSound() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const len = Math.floor(audioCtx.sampleRate * 1.1);
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.32));
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(520, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(55, audioCtx.currentTime + 1.0);
+
+          src.connect(filter);
+          filter.connect(audioCtx.destination);
+          src.start();
+        } catch (err) {
+          // Ignore audio restrictions safely
+        }
+      }
+
+      function applyLoad(val) {
+        if (exploded) return;
+        const clamped = Math.max(0, Math.min(100, Number(val) || 0));
+        cpuLoad = clamped;
+        cpuSlider.value = String(clamped);
+        cpuSliderVal.textContent = clamped + '%';
+        loadMiniText.textContent = clamped + '%';
+      }
+
+      function getPhoneCenter() {
+        const rect = phoneFrame.getBoundingClientRect();
+        return {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2
+        };
+      }
+
+      function addParticles(count, kind) {
+        const center = getPhoneCenter();
+        for (let i = 0; i < count; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const spd = kind === 'boom' ? (2.5 + Math.random() * 10) : (0.5 + Math.random() * 1.8);
+          particles.push({
+            x: center.x + (Math.random() - 0.5) * 90,
+            y: center.y + (Math.random() - 0.5) * 160,
+            vx: Math.cos(theta) * spd,
+            vy: kind === 'smoke' ? (-1.2 - Math.random() * 2.2) : Math.sin(theta) * spd,
+            r: kind === 'boom' ? (6 + Math.random() * 15) : (9 + Math.random() * 16),
+            alpha: 1,
+            fade: kind === 'boom' ? (0.016 + Math.random() * 0.02) : (0.008 + Math.random() * 0.01),
+            kind: kind
+          });
+        }
+      }
+
+      function triggerExplosion() {
+        exploded = true;
+        phoneFrame.classList.remove('shaking');
+        phoneFrame.classList.add('exploded');
+        explodedScreen.classList.add('show');
+        fpsText.textContent = '0 FPS';
+        fpsText.style.color = '#ef4444';
+        tempText.textContent = 'BOOM';
+        tempText.style.color = '#ef4444';
+        playBoomSound();
+        addParticles(110, 'boom');
+      }
+
+      function restoreDevice() {
+        exploded = false;
+        overheat = 0;
+        temp = 36.0;
+        fps = 120;
+        particles = [];
+        phoneFrame.classList.remove('exploded', 'shaking');
+        explodedScreen.classList.remove('show');
+        phoneScreen.style.background = 'linear-gradient(165deg, #171a24 0%, #0d0f15 100%)';
+        applyLoad(15);
+      }
+
+      cpuSlider.addEventListener('input', function (e) {
+        applyLoad(e.target.value);
+      });
+
+      cpuSlider.addEventListener('change', function (e) {
+        applyLoad(e.target.value);
+      });
+
+      btnIdle.addEventListener('click', function () { applyLoad(10); });
+      btnMulti.addEventListener('click', function () { applyLoad(50); });
+      btnGame.addEventListener('click', function () { applyLoad(82); });
+      btnMax.addEventListener('click', function () { applyLoad(100); });
+      btnRestore.addEventListener('click', restoreDevice);
+
+      let prevTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.1, (now - prevTime) / 1000);
+        prevTime = now;
+
+        if (!exploded) {
+          const targetTemp = 34 + (cpuLoad / 100) * 72;
+          temp += (targetTemp - temp) * dt * 1.5;
+
+          // WildBoost 4.0 keeps high FPS until thermal throttling kicks in
+          let targetFps = 120;
+          if (cpuLoad > 80) targetFps -= (cpuLoad - 80) * 1.0;
+          if (temp > 70) targetFps -= (temp - 70) * 2.2;
+          targetFps = Math.max(15, Math.min(120, targetFps + (Math.random() * 3 - 1.5)));
+          fps += (targetFps - fps) * dt * 5;
+
+          if (temp > 85) {
+            overheat += (temp - 84) * dt * 2.6;
+            if (Math.random() < 0.35) addParticles(1, 'smoke');
+          } else {
+            overheat = Math.max(0, overheat - dt * 18);
+          }
+
+          if (overheat >= 100) {
+            overheat = 100;
+            triggerExplosion();
+          }
+
+          tempText.textContent = Math.round(temp) + '°C';
+          fpsText.textContent = Math.round(fps) + ' FPS';
+          dangerPct.textContent = Math.round(overheat) + '%';
+          dangerFill.style.width = overheat + '%';
+
+          if (temp < 56) {
+            tempText.style.color = '#10b981';
+            fpsText.style.color = '#10b981';
+            statusBox.textContent = 'WildBoost 4.0 • Ổn định, mát mẻ';
+            statusBox.style.background = 'rgba(16, 185, 129, 0.14)';
+            statusBox.style.color = '#10b981';
+            statusBox.style.borderColor = 'rgba(16, 185, 129, 0.28)';
+            phoneFrame.classList.remove('shaking');
+            phoneScreen.style.background = 'linear-gradient(165deg, #171a24 0%, #0d0f15 100%)';
+            chipBody.setAttribute('stroke', '#ffd400');
+          } else if (temp < 82) {
+            tempText.style.color = '#f59e0b';
+            fpsText.style.color = '#f59e0b';
+            statusBox.textContent = 'WildBoost 4.0 • Tải nặng, đang áp xung';
+            statusBox.style.background = 'rgba(245, 158, 11, 0.16)';
+            statusBox.style.color = '#f59e0b';
+            statusBox.style.borderColor = 'rgba(245, 158, 11, 0.35)';
+            phoneFrame.classList.remove('shaking');
+            phoneScreen.style.background = 'linear-gradient(165deg, #271c12 0%, #0d0f15 100%)';
+            chipBody.setAttribute('stroke', '#f59e0b');
+          } else {
+            tempText.style.color = '#ef4444';
+            fpsText.style.color = '#ef4444';
+            statusBox.textContent = 'CẢNH BÁO QUÁ NHIỆT • SẮP NỔ!';
+            statusBox.style.background = 'rgba(239, 68, 68, 0.22)';
+            statusBox.style.color = '#fca5a5';
+            statusBox.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+            phoneFrame.classList.add('shaking');
+            phoneScreen.style.background = 'linear-gradient(165deg, #3b1111 0%, #100606 100%)';
+            chipBody.setAttribute('stroke', '#ef4444');
+          }
+
+          const speedDegPerSec = 45 + (cpuLoad / 100) * 260;
+          angle = (angle + speedDegPerSec * dt) % 360;
+          chipRotator.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
+        } else {
+          if (Math.random() < 0.45) addParticles(1, 'smoke');
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.fade;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          if (p.kind === 'boom') {
+            ctx.fillStyle = p.alpha > 0.65 ? '#fde047' : (p.alpha > 0.32 ? '#f97316' : '#ef4444');
+          } else {
+            ctx.fillStyle = '#6b7280';
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
